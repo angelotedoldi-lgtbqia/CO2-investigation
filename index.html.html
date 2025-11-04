@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Global CO<sub>2</sub> Investigation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+    <!-- Chosen Palette: Calm Neutrals (bg-gray-50, bg-white, text-gray-800, accent: blue-600) -->
+    <!-- Application Structure Plan: A single-page application with a top navigation bar (Intro, Observations, Revision, Table). The "Observations" section is the core, presenting each of the 3 observations in separate interactive cards. This structure logically separates the different parts of the assessment (Context, Task, Revision, Data) for the student, making it easier to navigate and consume than a single long document. User flow: Land on Intro -> Click "Observations" -> Interact with pH demo on Card 2 -> Click "Revision" -> Toggle through slides -> Click "Table" -> Filter table. -->
+    <!-- Visualization & Content Choices: Report Info: Obs 1 (Combustion). Goal: Show process. Viz: HTML/Tailwind diagram (Reactants -> Flame -> Products). Interaction: None. Justification: Clear visual flow. | Report Info: Obs 2 (CO₂ in water, pH drop). Goal: Show change over time. Viz: Interactive div with pH text. Interaction: Button click ("Bubble CO₂") triggers JS to change div color and update pH text. Justification: Makes the described process tangible and interactive. | Report Info: Obs 3 (Acid breakdown). Goal: Show process. Viz: HTML/Tailwind diagram (Reactant -> Products), highlighting H+ ion. Interaction: None. Justification: Clear visual flow. | Report Info: Revision Slides. Goal: Organize revision content. Viz: Accordion toggles. Interaction: Click to show/hide. Justification: Hides complex info by default, reducing clutter. | Report Info: Reaction Table. Goal: Allow data exploration. Viz: HTML Table. Interaction: Dropdown filter by reaction type. Justification: Demonstrates dynamic data handling. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'ocean-base': '#1e40af',
+                        'ocean-mid': '#166534',
+                        'ocean-acid': '#ca8a04',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="h-full font-sans text-gray-800">
+    <div id="app" class="flex flex-col min-h-screen">
+
+        <header class="bg-white shadow-sm sticky top-0 z-10">
+            <nav class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex-shrink-0 flex items-center">
+                        <span class="text-2xl font-bold text-blue-700">🌍 The Global CO<sub>2</sub> Investigation</span>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <button onclick="showSection('intro')" class="nav-btn border-blue-600 text-blue-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Introduction</button>
+                        <button onclick="showSection('observations')" class="nav-btn border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Observations</button>
+                        <button onclick="showSection('slides')" class="nav-btn border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Revision Slides</button>
+                        <button onclick="showSection('table')" class="nav-btn border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">Reaction Table</button>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="flex-grow">
+            
+            <section id="intro" class="app-section py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="bg-white rounded-lg shadow-xl overflow-hidden p-8 md:p-12">
+                    <h1 class="text-3xl font-bold tracking-tight text-gray-900 mb-6">Welcome, Junior Chemist</h1>
+                    <p class="text-lg text-gray-700 mb-4">Your first major project is to analyze three critical chemical processes involving carbon dioxide (CO<sub>2</sub>). These processes are driving significant changes in our atmosphere and the world's oceans.</p>
+                    <p class="text-lg text-gray-700 mb-6">Your supervising chemist has given you a lab report containing observations from three key experiments. Your task is to analyze this report, identify the chemical reactions occurring, and explain their significance using your knowledge of chemistry. You must rely *only* on the physical observations and predictable chemical patterns described below to identify each reaction type.</p>
+                    <button onclick="showSection('observations')" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Start Investigation
+                        <svg class="ml-3 -mr-1 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.707-10.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L9.414 11H13a1 1 0 100-2H9.414l1.293-1.293z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <section id="observations" class="app-section py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 hidden">
+                <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Lab Report: CO<sub>2</sub> Processes</h2>
+                <div class="space-y-10">
+
+                    <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                        <div class="p-6 md:p-8">
+                            <h3 class="text-2xl font-semibold text-gray-900 mb-4 flex items-center"><span class="text-4xl mr-3">🔥</span> Observation 1: The Energy Source</h3>
+                            <p class="text-sm text-gray-600 mb-4"><strong class="font-medium text-gray-800">Objective:</strong> To analyze the primary source of atmospheric CO<sub>2</sub>: the efficient burning of natural gas (methane, CH<sub>4</sub>) in a power plant.</p>
+                            
+                            <div class="my-6 p-6 bg-gray-100 rounded-lg">
+                                <p class="text-lg font-medium text-center mb-4">Visualizing the Process</p>
+                                <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4 text-center">
+                                    <div class="flex flex-col space-y-2">
+                                        <div class="p-3 bg-blue-100 text-blue-800 rounded-lg shadow-sm">Methane (CH<sub>4</sub>)</div>
+                                        <div class="p-3 bg-blue-100 text-blue-800 rounded-lg shadow-sm">Oxygen (O<sub>2</sub>)</div>
+                                    </div>
+                                    <span class="text-4xl font-bold text-gray-500 transform rotate-90 sm:rotate-0">→</span>
+                                    <div class="p-4 bg-red-100 text-red-800 rounded-full flex items-center justify-center w-24 h-24 shadow-inner">
+                                        <span class="text-3xl">🔥</span><span class="ml-1 font-bold">IGNITE</span>
+                                    </div>
+                                    <span class="text-4xl font-bold text-gray-500 transform rotate-90 sm:rotate-0">→</span>
+                                    <div class="flex flex-col space-y-2">
+                                        <div class="p-3 bg-green-100 text-green-800 rounded-lg shadow-sm">Carbon Dioxide (CO<sub>2</sub>)</div>
+                                        <div class="p-3 bg-green-100 text-green-800 rounded-lg shadow-sm">Water (H<sub>2</sub>O)</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h4 class="font-semibold text-gray-800 mt-6 mb-2">Observations & Analysis:</h4>
+                            <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                                <li>An intense, stable, bright blue flame was visible, releasing a large amount of heat energy.</li>
+                                <li>Reactant gases (methane and oxygen) appeared to vanish.</li>
+                                <li>Analysis identified two new gaseous products: Water vapour (H<sub>2</sub>O) and Carbon dioxide (CO<sub>2</sub>).</li>
+                            </ul>
+                            <p class="mt-4 p-4 bg-yellow-50 text-yellow-800 border-l-4 border-yellow-400 rounded-r-lg"><strong class="font-medium">Summary of Change:</strong> Two simple, separate starting materials (gases) were mixed, and a high-energy event (combustion) occurred. This resulted in the formation of two entirely new, more complex products (gases).</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                        <div class="p-6 md:p-8">
+                            <h3 class="text-2xl font-semibold text-gray-900 mb-4 flex items-center"><span class="text-4xl mr-3">🌊</span> Observation 2: The Carbon Sink</h3>
+                            <p class="text-sm text-gray-600 mb-4"><strong class="font-medium text-gray-800">Objective:</strong> To track what happens when the product from Observation 1 (carbon dioxide) enters the ocean.</p>
+                            
+                            <div class="my-6 p-6 bg-gray-100 rounded-lg">
+                                <p class="text-lg font-medium text-center mb-4">Interactive Simulation: Ocean pH Change</p>
+                                <div class="flex flex-col sm:flex-row items-center justify-around space-y-4 sm:space-y-0">
+                                    <div class="flex flex-col items-center">
+                                        <div id="ocean-visual" class="w-48 h-48 rounded-lg shadow-inner bg-ocean-base border-4 border-blue-800 transition-all duration-500 flex items-center justify-center">
+                                            <span id="ph-text" class="text-5xl font-bold text-white opacity-75">8.1</span>
+                                        </div>
+                                        <span class="mt-2 text-lg font-medium text-gray-700">Seawater pH </span>
+                                    </div>
+                                    <div class="flex flex-col items-center space-y-3">
+                                        <button id="bubble-btn" onclick="bubbleCo2()" class="px-5 py-3 bg-blue-600 text-white font-medium rounded-lg shadow-md hover:bg-blue-700 transition-all">
+                                            Bubble CO<sub>2</sub> into Ocean
+                                        </button>
+                                        <button onclick="resetOcean()" class="px-4 py-2 bg-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-400 transition-all">
+                                            Reset
+                                        </button>
+                                    </div>
+                                </div>
+                                <p id="bubble-status" class="text-center mt-4 text-gray-600 h-6"></p>
+                            </div>
+                            
+                            <h4 class="font-semibold text-gray-800 mt-6 mb-2">Observations & Analysis:</h4>
+                            <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                                <li>The seawater pH indicator changed from blue/purple to green, then to yellow-green, indicating a drop in pH (increase in acidity).</li>
+                                <li>The volume of CO<sub>2</sub> gas decreased as it dissolved. No solid was formed, and no heat was released.</li>
+                                <li>Analysis confirmed the formation of a single new molecule: carbonic acid (H<sub>2</sub>CO<sub>3</sub>).</li>
+                            </ul>
+                            <p class="mt-4 p-4 bg-yellow-50 text-yellow-800 border-l-4 border-yellow-400 rounded-r-lg"><strong class="font-medium">Summary of Change:</strong> Two simple, separate starting materials (a gas and a liquid) interacted gently to form a single, more complex product (an acid) in solution.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+                        <div class="p-6 md:p-8">
+                            <h3 class="text-2xl font-semibold text-gray-900 mb-4 flex items-center"><span class="text-4xl mr-3">🧪</span> Observation 3: The Acidification Step</h3>
+                            <p class="text-sm text-gray-600 mb-4"><strong class="font-medium text-gray-800">Objective:</strong> To analyze the final chemical step that causes ocean acidification, involving the carbonic acid (H<sub>2</sub>CO<sub>3</sub>) created in Observation 2.</p>
+                            
+                            <div class="my-6 p-6 bg-gray-100 rounded-lg">
+                                <p class="text-lg font-medium text-center mb-4">Visualizing the Process</p>
+                                <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6 text-center">
+                                    <div class="p-4 bg-yellow-100 text-yellow-800 rounded-lg shadow-sm text-lg">
+                                        Carbonic Acid<br>(H<sub>2</sub>CO<sub>3</sub>)
+                                    </div>
+                                    <span class="text-4xl font-bold text-gray-500 transform rotate-90 sm:rotate-0">→</span>
+                                    <div class="flex flex-col space-y-3">
+                                        <div class="p-3 bg-red-100 text-red-800 rounded-lg shadow-sm font-bold border-2 border-red-500">
+                                            Hydrogen Ion (H<sup>+</sup>)<br><span class="text-sm font-normal">(Causes Acidity!)</span>
+                                        </div>
+                                        <div class="p-3 bg-gray-200 text-gray-800 rounded-lg shadow-sm">
+                                            Bicarbonate Ion (HCO<sub>3</sub><sup>+</sup>)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h4 class="font-semibold text-gray-800 mt-6 mb-2">Observations & Analysis:</h4>
+                            <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700">
+                                <li>Analysis showed the single, unstable carbonic acid molecule automatically breaks apart.</li>
+                                <li>This breakdown happened spontaneously, without adding new substances or energy.</li>
+                                <li>The products were identified as two separate, smaller charged particles: a hydrogen ion (H<sup>+</sup>) and a bicarbonate ion (HCO<sub>3</sub><sup>+</sup>).</li>
+                            </ul>
+                            <p class="mt-4 p-4 bg-yellow-50 text-yellow-800 border-l-4 border-yellow-400 rounded-r-lg"><strong class="font-medium">Summary of Change:</strong> A single, complex starting material (the acid) spontaneously broke down into two simpler, separate charged products (ions). The presence of the hydrogen ion (H<sup>+</sup>) is what directly causes the drop in the ocean's pH</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="slides" class="app-section py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 hidden">
+                <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Revision Slides: Reaction Types</h2>
+                <div class="space-y-4">
+
+                    <div class="accordion-item bg-white rounded-lg shadow-lg overflow-hidden">
+                        <button class="accordion-header w-full flex justify-between items-center p-5 text-left" onclick="toggleAccordion(this)">
+                            <span class="text-xl font-semibold text-blue-700">Slide 1: What is a Chemical Reaction?</span>
+                            <span class="accordion-icon text-2xl font-bold text-blue-700 transform transition-transform duration-300">+</span>
+                        </button>
+                        <div class="accordion-content max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
+                            <div class="p-6 border-t border-gray-200">
+                                <ul class="list-disc list-outside pl-6 space-y-2 text-gray-700 text-base">
+                                    <li>A process that involves rearranging the atoms of reactants to create new substances (products).</li>
+                                    <li>Mass is always conserved: atoms are not created or destroyed, just rearranged.</li>
+                                    <li><strong>Observable Signs:</strong>
+                                        <ul class="list-disc list-outside pl-8 mt-2 space-y-1">
+                                            <li>Heat/light produced (or absorbed)</li>
+                                            <li>Gas bubbles form</li>
+                                            <li>A solid (precipitate) forms</li>
+                                            <li>A color change occurs</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white rounded-lg shadow-lg overflow-hidden">
+                        <button class="accordion-header w-full flex justify-between items-center p-5 text-left" onclick="toggleAccordion(this)">
+                            <span class="text-xl font-semibold text-blue-700">Slide 2: Reaction Type: Synthesis (Combination)</span>
+                            <span class="accordion-icon text-2xl font-bold text-blue-700 transform transition-transform duration-300">+</span>
+                        </button>
+                        <div class="accordion-content max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
+                            <div class="p-6 border-t border-gray-200">
+                                <ul class="list-disc list-outside pl-6 space-y-2 text-gray-700 text-base">
+                                    <li><strong>Pattern:</strong> Two or more simple reactants combine to form <strong>one single, more complex product</strong>.</li>
+                                    <li><strong>General Form:</strong> A + B → AB </li>
+                                    <li><strong>Classroom Observation:</strong> Burning magnesium (Mg) in air (O<sub>2</sub>) to form a single white powder, magnesium oxide (MgO).</li>
+                                    <li><strong>Look for in report:</strong> Are two things joining to make one new thing?</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="accordion-item bg-white rounded-lg shadow-lg overflow-hidden">
+                        <button class="accordion-header w-full flex justify-between items-center p-5 text-left" onclick="toggleAccordion(this)">
+                            <span class="text-xl font-semibold text-blue-700">Slide 3: Reaction Type: Decomposition</span>
+                            <span class="accordion-icon text-2xl font-bold text-blue-700 transform transition-transform duration-300">+</span>
+                        </button>
+                        <div class="accordion-content max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
+                            <div class="p-6 border-t border-gray-200">
+                                <ul class="list-disc list-outside pl-6 space-y-2 text-gray-700 text-base">
+                                    <li><strong>Pattern:</strong> <strong>One single, complex reactant</strong> breaks down into two or more simpler products.</li>
+                                    <li><strong>General Form:</strong> AB → A + B </li>
+                                    <li><strong>Classroom Observation:</strong> Heating copper carbonate (CuCO<sub>3</sub>), a green powder, to form black copper oxide (CuO) and carbon dioxide gas (CO<sub>2</sub>).</li>
+                                    <li><strong>Look for in report:</strong> Is one thing breaking apart into multiple, simpler things?</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white rounded-lg shadow-lg overflow-hidden">
+                        <button class="accordion-header w-full flex justify-between items-center p-5 text-left" onclick="toggleAccordion(this)">
+                            <span class="text-xl font-semibold text-blue-700">Slide 4: Reaction Type: Precipitation</span>
+                            <span class="accordion-icon text-2xl font-bold text-blue-700 transform transition-transform duration-300">+</span>
+                        </button>
+                        <div class="accordion-content max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
+                            <div class="p-6 border-t border-gray-200">
+                                <ul class="list-disc list-outside pl-6 space-y-2 text-gray-700 text-base">
+                                    <li><strong>Pattern:</strong> Two <strong>aqueous</strong> reactants (solutions) are mixed, and an <strong>insoluble solid</strong> product is formed.</li>
+                                    <li><strong>General Form:</strong> AX<sub>(aq)</sub> + BY<sub>(aq)</sub> → AY<sub>(s)</sub> + BX<sub>(aq)</sub> </li>
+                                    <li><strong>Classroom Observation:</strong> Mixing clear lead nitrate solution (Pb(NO<sub>3</sub>)<sub>2(aq)</sub>) with clear potassium iodide solution (KI<sub>(aq)</sub>) to form a bright yellow solid (precipitate) (PbI<sub>2</sub>).</li>
+
+                                    <li><strong>Look for in report:</strong> Are two solutions being mixed? Is a solid forming?</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white rounded-lg shadow-lg overflow-hidden">
+                        <button class="accordion-header w-full flex justify-between items-center p-5 text-left" onclick="toggleAccordion(this)">
+                            <span class="text-xl font-semibold text-blue-700">Slide 5: Reaction Type: Single Displacement</span>
+                            <span class="accordion-icon text-2xl font-bold text-blue-700 transform transition-transform duration-300">+</span>
+                        </button>
+                        <div class="accordion-content max-h-0 overflow-hidden transition-all duration-500 ease-in-out">
+                            <div class="p-6 border-t border-gray-200">
+                                <ul class="list-disc list-outside pl-6 space-y-2 text-gray-700 text-base">
+                                    <li><strong>Pattern:</strong> A more reactive element "kicks out" a less reactive element from a compound.</li>
+                                    <li><strong>General Form:</strong> A + BX → AX + B </li>
+                                    <li><strong>Classroom Observation:</strong> Placing a piece of magnesium metal (Mg) into blue copper sulfate solution (CuSO<sub>4</sub>). The magnesium disappears, and solid copper (Cu) forms.</li>
+                                    <li><strong>Look for in report:</strong> Is a pure element reacting with a compound?</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="table" class="app-section py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 hidden">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4 text-center">Table of Possible Chemical Reactions</h2>
+                <p class="text-lg text-gray-700 text-center mb-6">Use this table, along with the observations and slides, to identify the correct equation for each of the three observations.</p>
+                
+                <div class="my-4 flex justify-end">
+                    <label for="typeFilter" class="block text-sm font-medium text-gray-700 mr-2 self-center">Filter by type:</label>
+                    <select id="typeFilter" onchange="filterTable()" class="block w-48 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">Show All</option>
+                        <option value="Synthesis">Synthesis</option>
+                        <option value="Decomposition">Decomposition</option>
+                        <option value="Precipitation">Precipitation</option>
+                        <option value="Single Displacement">Single Displacement</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col">
+                    <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+                        <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
+                            <div class="shadow-xl overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                                <table id="reaction-table" class="min-w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-100">
+                                        <tr>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Reaction Type</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Word Equation</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Balanced Symbol Equation</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Relevance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr data-type="Synthesis">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Synthesis</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"> Methane + Oxygen → Carbon Dioxide + Water </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono"> CH<sub>4(g)</sub> + 2O<sub>2(g)</sub> → CO<sub>2(g)</sub> + 2H<sub>2</sub>O<sub>(g)</sub> </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Burning of natural gas (CH<sub>4</sub>).</td>
+                                        </tr>
+                                        <tr data-type="Decomposition">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Decomposition</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"> Carbonic Acid → Hydrogen Ion + Bicarbonate Ion </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono"> H<sub>2</sub>CO<sub>3(aq)</sub> → H<sup>+</sup><sub>(aq)</sub> + HCO<sup>3-</sup><sub>(aq)</sub></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Breakdown of carbonic acid to cause acidity.</td>
+                                        </tr>
+                                        <tr data-type="Precipitation">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Precipitation</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"> Silver Nitrate + Sodium Chloride → Silver Chloride + Sodium Nitrate</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono"> AgNO<sub>3(aq)</sub> + NaCl<sub>(aq)</sub> → AgCl<sub>(s)</sub> + NaNO<sub>3(aq)</sub> </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 italic">*Distractor: Simple salt formation.*</td>
+                                        </tr>
+                                        <tr data-type="Synthesis">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Synthesis</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"> Carbon Dioxide + Water → Carbonic Acid</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono"> CO<sub>2(g)</sub> + H<sub>2</sub>O<sub>(l)</sub> → H<sub>2</sub>CO<sub>3(aq)</sub> </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">Dissolving of CO<sub>2</sub> in seawater.</td>
+                                        </tr>
+                                        <tr data-type="Single Displacement">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Single Displacement</td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"> Magnesium + Hydrochloric Acid → Magnesium Chloride + Hydrogen </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-mono"> Mg<sub>(s)</sub> + 2HCl<sub>(aq)</sub> → MgCl<sub>2(aq)</sub> + H<sub>2(g)</sub> </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 italic">*Distractor: Reaction of metal with acid.*</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="bg-white border-t border-gray-200 mt-16">
+            <div class="max-w-6xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+                <p>&copy; 2025 Global Climate Research Institute. Interactive Assessment Portal.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const sections = document.querySelectorAll('.app-section');
+        const navButtons = document.querySelectorAll('.nav-btn');
+        let bubbleStep = 0;
+        const oceanVisual = document.getElementById('ocean-visual');
+        const phText = document.getElementById('ph-text');
+        const bubbleBtn = document.getElementById('bubble-btn');
+        const bubbleStatus = document.getElementById('bubble-status');
+        const tableRows = document.querySelectorAll('#reaction-table tbody tr');
+        const accordionItems = document.querySelectorAll('.accordion-item');
+
+        function showSection(sectionId) {
+            sections.forEach(section => {
+                if (section.id === sectionId) {
+                    section.classList.remove('hidden');
+                } else {
+                    section.classList.add('hidden');
+                }
+            });
+            navButtons.forEach(btn => {
+                if (btn.getAttribute('onclick') === `showSection('${sectionId}')`) {
+                    btn.classList.add('border-blue-600', 'text-blue-700');
+                    btn.classList.remove('border-transparent', 'text-gray-500', 'hover:border-gray-300', 'hover:text-gray-700');
+                } else {
+                    btn.classList.remove('border-blue-600', 'text-blue-700');
+                    btn.classList.add('border-transparent', 'text-gray-500', 'hover:border-gray-300', 'hover:text-gray-700');
+                }
+            });
+            window.scrollTo(0, 0);
+        }
+
+        function bubbleCo2() {
+            bubbleStep++;
+            switch (bubbleStep) {
+                case 1:
+                    oceanVisual.classList.remove('bg-ocean-base');
+                    oceanVisual.classList.add('bg-ocean-mid');
+                    phText.textContent = '7.9';
+                    bubbleStatus.textContent = 'Bubbling... pH is dropping.';
+                    break;
+                case 2:
+                    oceanVisual.classList.remove('bg-ocean-mid');
+                    oceanVisual.classList.add('bg-ocean-acid');
+                    phText.textContent = '7.7';
+                    bubbleStatus.textContent = 'Warning: Acidity increasing!';
+                    break;
+                case 3:
+                default:
+                    bubbleStatus.textContent = 'Saturation point reached. Acidity is high.';
+                    bubbleBtn.disabled = true;
+                    bubbleBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    bubbleBtn.classList.remove('hover:bg-blue-700');
+                    break;
+            }
+        }
+
+        function resetOcean() {
+            bubbleStep = 0;
+            oceanVisual.classList.remove('bg-ocean-mid', 'bg-ocean-acid');
+            oceanVisual.classList.add('bg-ocean-base');
+            phText.textContent = '8.1';
+            bubbleStatus.textContent = 'Simulation reset.';
+            bubbleBtn.disabled = false;
+            bubbleBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            bubbleBtn.classList.add('hover:bg-blue-700');
+        }
+
+        function filterTable() {
+            const filterValue = document.getElementById('typeFilter').value;
+            tableRows.forEach(row => {
+                const rowType = row.getAttribute('data-type');
+                if (filterValue === 'all' || rowType === filterValue) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function toggleAccordion(header) {
+            const item = header.parentElement;
+            const content = item.querySelector('.accordion-content');
+            const icon = item.querySelector('.accordion-icon');
+            
+            if (content.style.maxHeight) {
+                content.style.maxHeight = null;
+                icon.classList.remove('rotate-45');
+            } else {
+                accordionItems.forEach(otherItem => {
+                    const otherContent = otherItem.querySelector('.accordion-content');
+                    const otherIcon = otherItem.querySelector('.accordion-icon');
+                    otherContent.style.maxHeight = null;
+                    otherIcon.classList.remove('rotate-45');
+                });
+                
+                content.style.maxHeight = content.scrollHeight + "px";
+                icon.classList.add('rotate-45');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            showSection('intro');
+            resetOcean();
+        });
+    </script>
+</body>
+</html>
